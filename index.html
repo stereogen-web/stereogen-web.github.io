@@ -1,9 +1,465 @@
-<table>
-  <tr>
-    <th>文本描述 (Prompt)</th>
-    <th>生成的音频 (StereoGen)</th>
-  </tr>
-  <tr>
-    <td>"A train honks horn and passes by from left to right"</td>
-  </tr>
-</table>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StereoGen Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-strong: #ffffff;
+      --text: #172033;
+      --muted: #5d6880;
+      --border: rgba(23, 32, 51, 0.1);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --container: min(1400px, calc(100vw - 32px));
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(79, 70, 229, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.18), transparent 24%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page {
+      width: var(--container);
+      margin: 0 auto;
+      padding: 28px 0 56px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(49, 46, 129, 0.94));
+      color: #f8fafc;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -10% -45% 45%;
+      height: 320px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.35), transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      margin: 0;
+      max-width: none;
+      font-size: clamp(1.95rem, 2.4vw, 2.45rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .hero-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .hero-link {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      font-weight: 600;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .hero-link:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .panel {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      padding: 28px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2vw, 1.8rem);
+      letter-spacing: -0.02em;
+    }
+
+    .section-copy {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: none;
+      white-space: nowrap;
+    }
+
+    .abstract {
+      margin: 18px 0 0;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      font-size: 1.02rem;
+    }
+
+    .abstract.is-placeholder {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .listen-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(14, 165, 233, 0.08));
+      border: 1px solid rgba(79, 70, 229, 0.14);
+      color: #1f2a44;
+    }
+
+    .listen-note strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .table-wrap {
+      margin-top: 20px;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+    }
+
+    th,
+    td {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      text-align: left;
+      background: #eef2ff;
+      color: #24304a;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: rgba(79, 70, 229, 0.018);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .audio-block {
+      display: grid;
+      gap: 10px;
+      min-width: 180px;
+    }
+
+    .caption-cell {
+      min-width: 320px;
+    }
+
+    .caption-text {
+      margin: 0;
+      color: #25314a;
+      white-space: pre-line;
+    }
+
+    audio {
+      width: 100%;
+      min-width: 180px;
+      height: 40px;
+    }
+
+    .footer {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100vw - 20px, 100%);
+        padding: 14px 0 36px;
+      }
+
+      .hero,
+      .panel {
+        padding: 22px;
+      }
+
+      table {
+        min-width: 720px;
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .hero h1,
+      .section-copy {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <h1>Discrete Coding and Masked Modeling for Text-to-Stereo Audio Generation</h1>
+      <nav class="hero-nav" aria-label="Section navigation">
+        <a class="hero-link" href="#abstract">Abstract</a>
+        <a class="hero-link" href="#reconstruction">Reconstruction</a>
+        <a class="hero-link" href="#generation">Generation</a>
+      </nav>
+    </header>
+
+    <section class="panel" id="abstract">
+      <h2>Abstract</h2>
+      <div class="abstract is-placeholder" id="abstractText">Loading abstract...</div>
+    </section>
+
+    <section class="panel" id="reconstruction">
+      <h2>Stereo Codec Reconstruction</h2>
+      <p class="section-copy">
+        Ten reconstruction cases comparing the reference stereo signal against Wavtokenizer-FT,
+        Stable Audio Open, and StereoCodec.
+      </p>
+      <div class="listen-note" role="note" aria-label="Headphone reminder">
+        <div>
+          <strong>Headphone recommended</strong>
+          Please use headphones for the best stereo listening experience.
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Stereo codec reconstruction samples">
+          <thead>
+            <tr>
+              <th>Ground Truth</th>
+              <th>Wavtokenizer-FT</th>
+              <th>Stable Audio Open</th>
+              <th>StereoCodec (Ours)</th>
+            </tr>
+          </thead>
+          <tbody id="reconstructionTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="generation">
+      <h2>Text-to-Stereo Generation</h2>
+      <p class="section-copy">
+        Eight text-conditioned stereo generation cases comparing SpatialSonic against StereoGen.
+      </p>
+      <div class="listen-note" role="note" aria-label="Headphone reminder">
+        <div>
+          <strong>Headphone recommended</strong>
+          Stereo positioning and movement are easier to perceive with headphones.
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Text-to-stereo generation samples">
+          <thead>
+            <tr>
+              <th>Caption</th>
+              <th>SpatialSonic</th>
+              <th>StereoGen (Ours)</th>
+            </tr>
+          </thead>
+          <tbody id="generationTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer">
+      Minimal static demo designed for GitHub Pages.
+    </p>
+  </main>
+
+  <script>
+    const reconstructionCases = Array.from({ length: 10 }, (_, index) => ({
+      index,
+      gt: `assets/reconstruction/${index}_gt.wav`,
+      wt: `assets/reconstruction/${index}_wt.wav`,
+      vae: `assets/reconstruction/${index}_vae.wav`,
+      stereocodec: `assets/reconstruction/${index}_stereocodec.wav`
+    }));
+
+    const generationCases = [
+      {
+        index: 0,
+        caption: "A person breathing heavily then sneezing from front right to front left slowly.",
+        spatialsonic: "assets/generation/0_spatialsonic.wav",
+        stereogen: "assets/generation/0_stereogen.wav"
+      },
+      {
+        index: 1,
+        caption: "The door closes at the front right as a toilet flushes.",
+        spatialsonic: "assets/generation/1_spatialsonic.wav",
+        stereogen: "assets/generation/1_stereogen.wav"
+      },
+      {
+        index: 2,
+        caption:
+          '1. "High-pitched buzzing follows rapid taps, moving swiftly from the right to the front of the scene."\n' +
+          '2. "A running saw fills the scene from the front right."\n' +
+          '3. "A woman directly in front of the scene sneezes and sniffles several times."',
+        spatialsonic: "assets/generation/2_spatialsonic.wav",
+        stereogen: "assets/generation/2_stereogen.wav"
+      },
+      {
+        index: 3,
+        caption:
+          "Sounds of hissing and ticking with a whistling horn emanate from the left side of the scene, while laughter and a puppy's bark can be heard directly in front.",
+        spatialsonic: "assets/generation/3_spatialsonic.wav",
+        stereogen: "assets/generation/3_stereogen.wav"
+      },
+      {
+        index: 4,
+        caption:
+          "A person typing on a computer keyboard at the front right, and an idle vehicle engine in front is running normally before stuttering.",
+        spatialsonic: "assets/generation/4_spatialsonic.wav",
+        stereogen: "assets/generation/4_stereogen.wav"
+      },
+      {
+        index: 5,
+        caption:
+          "Birds are chirping continuously to the left, while a dog, whimpering and barking amidst rustling noises, is directly in front.",
+        spatialsonic: "assets/generation/5_spatialsonic.wav",
+        stereogen: "assets/generation/5_stereogen.wav"
+      },
+      {
+        index: 6,
+        caption: "Ticking of a clock from front to front right at a slow speed.",
+        spatialsonic: "assets/generation/6_spatialsonic.wav",
+        stereogen: "assets/generation/6_stereogen.wav"
+      },
+      {
+        index: 7,
+        caption: "An aircraft engine is positioned at the front right of the scene, ready for takeoff.",
+        spatialsonic: "assets/generation/7_spatialsonic.wav",
+        stereogen: "assets/generation/7_stereogen.wav"
+      }
+    ];
+
+    function createAudioCell(src) {
+      const td = document.createElement("td");
+      const block = document.createElement("div");
+      const audio = document.createElement("audio");
+
+      block.className = "audio-block";
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = src;
+
+      block.appendChild(audio);
+      td.appendChild(block);
+      return td;
+    }
+
+    function renderReconstructionTable() {
+      const tbody = document.getElementById("reconstructionTable");
+
+      reconstructionCases.forEach((item) => {
+        const row = document.createElement("tr");
+        row.appendChild(createAudioCell(item.gt));
+        row.appendChild(createAudioCell(item.wt));
+        row.appendChild(createAudioCell(item.vae));
+        row.appendChild(createAudioCell(item.stereocodec));
+        tbody.appendChild(row);
+      });
+    }
+
+    function renderGenerationTable() {
+      const tbody = document.getElementById("generationTable");
+
+      generationCases.forEach((item) => {
+        const row = document.createElement("tr");
+        const captionCell = document.createElement("td");
+        const text = document.createElement("p");
+
+        captionCell.className = "caption-cell";
+        text.className = "caption-text";
+        text.textContent = item.caption;
+
+        captionCell.appendChild(text);
+
+        row.appendChild(captionCell);
+        row.appendChild(createAudioCell(item.spatialsonic));
+        row.appendChild(createAudioCell(item.stereogen));
+        tbody.appendChild(row);
+      });
+    }
+
+    async function loadAbstract() {
+      const abstractEl = document.getElementById("abstractText");
+
+      try {
+        const response = await fetch("assets/abstract.txt", { cache: "no-store" });
+        const text = (await response.text()).trim();
+
+        if (text) {
+          abstractEl.textContent = text;
+          abstractEl.classList.remove("is-placeholder");
+        } else {
+          abstractEl.textContent =
+            "Abstract will appear here after `assets/abstract.txt` is filled. The current source file is empty.";
+        }
+      } catch (error) {
+        abstractEl.textContent =
+          "Abstract could not be loaded automatically. Please check `assets/abstract.txt`.";
+      }
+    }
+
+    renderReconstructionTable();
+    renderGenerationTable();
+    loadAbstract();
+  </script>
+</body>
+</html>
